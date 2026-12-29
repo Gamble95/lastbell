@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Bell</title>
+
+<script>
+/* =====================================================================
+   YOUR SETTINGS. This is the only part you need to change.
+   Keep the quote marks. Leave something as "" to hide it on the page.
+   ===================================================================== */
+const GAME = {
+
+  // One or two sentences about your game.
+  description: "A third-person, five-on-five MOBA about mortals, in a world with no gods.",
+
+  // THE DOWNLOAD. You don't need to change this on GitHub. The page finds the
+  // zip file in your repository's newest Release, and shows its size.
+  // Until there is a Release, the page says "Download coming soon".
+  downloadButton: "Download for Windows",
+
+  // Only if you use your own web address (not github.io), put your GitHub name
+  // and repository here. Example: "yourname/lastbell"
+  github: "",
+
+  // Only if the game is stored somewhere else, put the full link to the zip here.
+  downloadLink: "",
+
+  // A YouTube link to your trailer.
+  trailer: "",                 // example: "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+
+  // Picture files you uploaded next to this page.
+  screenshots: []              // example: ["shot1.png", "shot2.png", "shot3.png"]
+};
+/* ===================== END OF YOUR SETTINGS ========================== */
+</script>
+
+<meta name="description" content="Last Bell is a third-person, five-on-five MOBA about mortals, in a world with no gods.">
+<meta property="og:title" content="Last Bell">
+<meta property="og:description" content="A third-person, five-on-five MOBA about mortals, in a world with no gods.">
+<meta name="theme-color" content="#E9B23C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23E9B23C'/%3E%3Cpath d='M16 4c-5 0-6 4-6 9 0 5-2 7-4 9v2h20v-2c-2-2-4-4-4-9 0-5-1-9-6-9z' fill='%23174F48'/%3E%3Ccircle cx='16' cy='26' r='2.6' fill='%230C2B29'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/grenze-gotisch@6.0.1/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.1/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.1/latin-400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/grenze@6.0.1/latin-600.css">
+
+<style>
+:root {
+  --brass: #E9B23C;
+  --polished: #F8D27A;
+  --iron: #0C2B29;
+  --deep: #0F3A37;
+  --bronze: #235F56;
+  --pale: #DCEDE4;
+  --display: "Grenze Gotisch", "Palatino Linotype", Georgia, serif;
+  --text: "Grenze", "Palatino Linotype", Georgia, serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--deep); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--text);
+  font-size: clamp(1.25rem, 1.1rem + 0.55vw, 1.5rem);
+  line-height: 1.4;
+  color: var(--iron);
+}
+a { color: inherit; }
+[hidden] { display: none !important; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---------- The bell ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  --w: max(340px, min(96vw, 94vh), min(160vw, 74vh));
+  --wave: clamp(56px, 9vw, 120px);
+  --strike: clamp(1.4rem, 1.2rem + 0.8vw, 1.85rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--brass);
+  padding-bottom: calc(var(--wave) + clamp(1.5rem, 4vh, 3rem));
+}
+.rig {
+  position: relative;
+  flex: none;
+  width: var(--w);
+  aspect-ratio: 1000 / 740;
+}
+.rig svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mouth, .shell { position: absolute; inset: 0; transform-origin: 50% -14%; }
+.shell {
+  z-index: 2;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.shell:focus { outline: none; }
+.shell:focus-visible { outline: 4px solid #fff; outline-offset: -8px; }
+.shell svg { position: absolute; inset: 0; }
+/* The four pieces, resting slightly apart */
+.p-tl { transform-origin: 40% 14%; transform: translate(-.75%, -.7%) rotate(-.7deg); }
+.p-tr { transform-origin: 63% 14%; transform: translate(.75%, -1%) rotate(.8deg); }
+.p-bl { transform-origin: 32% 64%; transform: translate(-.7%, .7%) rotate(.5deg); }
+.p-br { transform-origin: 77% 64%; transform: translate(.9%, .9%) rotate(-.9deg); }
+.echo { opacity: 0; }
+
+/* The tide, which draws back when the bell is rung */
+.tide { position: absolute; left: 0; right: 0; bottom: -1px; height: var(--wave); overflow: hidden; pointer-events: none; }
+.tide i { position: absolute; inset: 0; background-repeat: repeat-x; background-size: auto 100%; }
+.tide .far {
+  background-position-x: -9vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='100' viewBox='0 0 360 100' preserveAspectRatio='none'%3E%3Cpath d='M0 62C70 60 120 44 158 8C164 34 196 58 240 62C290 66 330 63 360 62V100H0Z' fill='%23388373'/%3E%3C/svg%3E");
+}
+.tide .near {
+  background-size: auto 78%; background-position: 6vw 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='880' height='100' viewBox='0 0 440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 66C90 64 150 46 196 6C202 36 240 62 296 66C350 70 400 67 440 66V101H0Z' fill='%230F3A37'/%3E%3C/svg%3E");
+}
+
+.clapper {
+  position: absolute;
+  z-index: 1;
+  left: 50%; top: 86%;
+  width: max-content;
+  translate: -50% 0;
+  transform-origin: 50% calc(var(--w) * -0.7);
+  display: flex; flex-direction: column; align-items: center;
+}
+.rod { width: 16px; height: calc(var(--w) * 0.155); background: #061a19; }
+.strike {
+  display: block;
+  margin-top: -4px;
+  padding: 0.72em 1.7em 0.82em;
+  border-radius: 50% / 58% 58% 46% 46%;
+  background: var(--iron);
+  color: var(--polished);
+  font-weight: 600;
+  font-size: var(--strike);
+  line-height: 1.15;
+  text-decoration: none;
+}
+a.strike:hover { background: #061a19; color: #fff; }
+a.strike:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+
+.ring {
+  position: absolute; z-index: 0;
+  left: 0; top: 60%;
+  width: 100%; aspect-ratio: 1000 / 420;
+  border: 5px solid #FCE2A2;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.about {
+  position: relative; z-index: 3;
+  margin: calc(var(--w) * 0.052 + var(--strike) * 2.7 + 1.5rem) 1.25rem 0;
+  max-width: 34ch;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.25;
+}
+.size { position: relative; z-index: 3; margin: 0.6rem 1.25rem 0; max-width: 44ch; text-align: center; text-wrap: balance; }
+
+/* ---------- Below the bell ---------- */
+.deep { background: var(--deep); color: var(--pale); }
+.wrap { width: min(1160px, 100% - 2.5rem); margin-inline: auto; padding-block: clamp(3.5rem, 10vh, 7.5rem); }
+.stack { display: grid; gap: clamp(4rem, 12vh, 8rem); }
+h2, h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  text-wrap: balance;
+}
+h2 { font-size: clamp(2.5rem, 1.8rem + 3vw, 4.4rem); line-height: 0.98; color: var(--brass); }
+p { margin: 0; }
+.split { display: grid; gap: 1.75rem clamp(2rem, 6vw, 5rem); }
+.prose { display: grid; align-content: start; gap: 1em; max-width: 52ch; }
+.prose strong { font-weight: 600; color: #fff; }
+
+.field { display: grid; gap: 2rem clamp(2rem, 5vw, 4rem); margin: clamp(2.5rem, 7vh, 4.5rem) 0 0; }
+.field dt { font-family: var(--display); font-weight: 700; font-size: 2.1rem; line-height: 1; color: var(--polished); }
+.field dd { margin: 0.4rem 0 0; max-width: 34ch; }
+
+/* ---------- The four factions ---------- */
+.band { background: var(--bg); color: var(--fg); }
+.kelder { --bg: #EE9A84; --fg: #0C2B29; }
+.court  { --bg: #1E1B45; --fg: #E4E2FF; }
+.fleet  { --bg: #9C3D1B; --fg: #FFF0DE; }
+.choir  { --bg: #C6DBE6; --fg: #0C2B29; }
+.band .wrap { display: grid; gap: 2rem clamp(2rem, 6vw, 5rem); align-items: start; }
+.shard { justify-self: center; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shard svg { display: block; width: 100%; height: auto; overflow: visible; }
+.shard:focus-visible { outline: 4px solid var(--fg); outline-offset: 8px; }
+.shard.tl, .shard.tr { width: min(52vw, 340px); }
+.shard.bl { width: min(84vw, 520px); }
+.shard.br { width: min(66vw, 420px); }
+.court .shard { filter: drop-shadow(0 0 34px #8F8BFF88); }
+h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
+.who { margin-top: 1.1rem; max-width: 50ch; }
+.trait { margin-top: 1.1rem; max-width: 50ch; }
+.trait strong { font-weight: 600; }
+.trait strong::after { content: "."; }
+.ringers { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+.ringers li {
+  display: grid; grid-template-columns: 11.5rem 1fr; grid-template-rows: auto 1fr; column-gap: 1.5rem;
+  padding-block: 1.05rem;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 32%, transparent);
+}
+.ringers h4 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.75rem; line-height: 1; }
+.role { grid-row: 2; font-size: 0.92em; line-height: 1.3; }
+.ringers li > p:last-child { grid-column: 2; grid-row: 1 / span 2; max-width: 46ch; line-height: 1.32; }
+
+.trailer iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #061a19; }
+
+.shots { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, 1fr); }
+.shots a { display: block; }
+.shots a:first-child { grid-column: 1 / -1; }
+.shots img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #061a19; }
+.shots a:focus-visible { outline: 4px solid var(--brass); outline-offset: 3px; }
+
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 1.6rem; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 3.2rem 1fr; }
+.steps li::before {
+  content: counter(step);
+  font-family: var(--display); font-weight: 700;
+  font-size: 3.2rem; line-height: 0.8;
+  color: var(--brass);
+}
+.install .strike { display: inline-block; margin-top: 1.75rem; background: var(--brass); color: var(--iron); }
+.install a.strike:hover { background: var(--polished); color: var(--iron); }
+.steps strong, .warn strong { display: block; font-weight: 600; font-size: 1.2em; line-height: 1.2; color: #fff; }
+.steps span, .warn { max-width: 48ch; }
+.warn { margin: 2.4rem 0 0 3.2rem; }
+
+@media (min-width: 820px) {
+  .split { grid-template-columns: 6fr 6fr; }
+  .install { grid-template-columns: 5fr 7fr; }
+  .field { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 960px) {
+  .band .wrap { grid-template-columns: 5fr 7fr; }
+  .band.court .wrap, .band.choir .wrap { grid-template-columns: 7fr 5fr; }
+  .band.court .shard, .band.choir .shard { order: 2; }
+  .shard { position: sticky; top: 9vh; }
+}
+@media (max-width: 560px) {
+  .shots { grid-template-columns: 1fr; }
+  .ringers li { grid-template-columns: 1fr auto; row-gap: 0.35rem; align-items: baseline; }
+  .role { grid-row: 1; grid-column: 2; }
+  .ringers li > p:last-child { grid-column: 1 / -1; grid-row: 2; }
+  .warn { margin-left: 0; }
+}
+</style>
+</head>
+
+<body>
+<!-- The bell drawing, shared by the big bell and the four faction pieces -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+      <linearGradient id="bronze" gradientUnits="userSpaceOnUse" x1="60" x2="940" y1="0" y2="0">
+        <stop offset="0" stop-color="#14463F"/>
+        <stop offset=".2" stop-color="#3E8F80"/>
+        <stop offset=".3" stop-color="#2C7266"/>
+        <stop offset=".55" stop-color="#1F5A51"/>
+        <stop offset=".84" stop-color="#0F3834"/>
+        <stop offset="1" stop-color="#1C534B"/>
+      </linearGradient>
+      <filter id="patina" x="0" y="0" width="1" height="1">
+        <feTurbulence type="fractalNoise" baseFrequency=".032 .0035" numOctaves="4" seed="11"/>
+        <feColorMatrix values="0 0 0 0 .56  0 0 0 0 .86  0 0 0 0 .76  2.6 0 0 0 -1.15"/>
+      </filter>
+      <path id="outline" d="M352 -80C296 -66 270 -10 265 76C256 246 246 372 200 486C166 566 112 620 74 662C64 674 62 684 71 690C190 628 810 628 929 690C938 684 936 674 926 662C888 620 834 566 800 486C754 372 744 246 735 76C730 -10 704 -66 648 -80Z"/>
+      <clipPath id="body"><use href="#outline"/></clipPath>
+      <clipPath id="cut-tl"><polygon points="-200,-200 476,-200 476,-90 502,-12 488,52 527,104 521,176 528,246 548,282 462,268 384,288 318,254 250,264 -200,250"/></clipPath>
+      <clipPath id="cut-tr"><polygon points="476,-200 476,-90 502,-12 488,52 527,104 521,176 528,246 548,282 622,264 676,296 742,272 1200,284 1200,-200"/></clipPath>
+      <clipPath id="cut-bl"><polygon points="-200,250 250,264 318,254 384,288 462,268 548,282 578,320 571,392 581,468 572,524 616,584 594,636 612,800 -200,800"/></clipPath>
+      <clipPath id="cut-br"><polygon points="548,282 578,320 571,392 581,468 572,524 616,584 594,636 612,800 1200,800 1200,284 742,272 676,296 622,264"/></clipPath>
+      <g id="name"><path d="M371 130Q370 143 370 154Q370 164 370 174Q371 184 371 193Q371 200 369 203Q367 207 364 210Q360 213 355 216L355 217L416 218Q418 220 418 223L409 241Q394 239 384 239Q374 238 368 237Q362 237 359 237Q355 237 353 237Q351 237 347 238Q342 239 337 241Q332 242 327 244L324 242L327 226Q333 224 336 222Q339 219 340 215Q341 212 341 206Q341 202 340 196Q340 191 339 185Q339 179 338 173Q338 167 338 162Q338 156 338 153Q340 149 344 144Q348 139 354 134Q359 129 365 126ZM379 219L379 131Q379 130 380 125Q382 120 383 116L390 118L390 207Q390 208 388 211Q387 214 385 218ZM416 158L401 159L398 136Q397 135 394 134Q392 134 390 133Q387 133 385 133Q384 133 384 133Q383 133 382 133L383 116Q384 116 385 116Q386 116 386 116Q390 116 396 116Q402 117 408 117Q414 118 419 118ZM456 239Q446 239 439 235Q433 232 430 225Q427 219 427 211Q427 206 428 202Q429 197 430 192L456 201Q455 203 455 205Q454 207 454 209Q454 213 456 216Q457 219 461 219Q463 219 465 218Q467 217 470 215Q473 213 476 212L476 223Q473 226 468 230Q464 233 461 236Q457 239 456 239ZM430 192L474 186L474 198L453 203ZM432 163L437 145Q443 144 450 144Q457 143 463 143Q470 143 475 144Q478 145 482 148Q487 151 491 156Q495 161 498 165Q501 170 501 173L501 220L509 223L509 234Q504 235 498 236Q492 237 487 238Q483 238 481 238Q480 238 479 237Q477 235 475 233Q474 231 474 231L474 224L473 223L473 177Q473 171 471 169Q469 167 464 167Q460 166 455 166Q450 167 445 167Q439 167 435 168ZM582 240Q579 240 574 239Q569 239 563 238Q556 238 550 237Q544 236 540 236L540 204L554 204L558 220Q561 221 565 222Q570 223 573 224Q577 225 579 225Q580 225 581 224Q581 223 582 221Q582 219 582 218Q582 215 580 212Q578 210 573 207Q569 204 562 201Q554 195 549 191Q544 187 542 182Q540 178 540 172Q540 170 541 167Q541 164 542 162Q544 159 547 156Q550 153 554 151Q558 148 561 146Q564 144 566 144Q569 144 574 144Q579 145 585 145Q591 146 596 146Q601 147 604 147L603 175L588 174L587 163Q586 163 583 162Q580 162 577 161Q574 160 571 160Q568 159 567 159Q566 159 565 160Q565 160 564 162Q564 163 564 164Q564 167 567 170Q570 173 573 175Q577 177 580 179Q584 182 589 185Q594 188 599 192Q603 195 606 199Q609 203 609 208Q609 210 608 214Q608 217 607 219Q606 222 603 225Q599 229 596 232Q592 236 588 238Q584 240 582 240ZM642 243Q640 243 637 240Q635 238 632 235Q629 232 628 229Q626 226 626 224L626 164L612 163L612 153L626 148L643 128Q645 128 648 129Q651 131 654 132L654 151L674 152L674 168L654 166L654 217Q654 222 655 223Q656 225 658 225L676 228L676 241Q672 242 666 242Q661 242 656 242Q650 242 647 243Q643 243 642 243Z"/><path d="M269 356L269 339Q274 337 282 335Q289 334 296 332Q304 330 309 329Q314 328 316 328Q319 329 322 331Q325 334 327 337Q329 339 329 341L329 481L374 489Q375 489 377 485Q379 482 381 476Q382 469 383 462Q384 456 384 449Q384 437 380 433Q376 430 368 428L347 423L347 405L369 403Q371 402 372 400Q374 397 375 392Q375 387 376 382Q377 377 377 372Q377 359 375 353Q374 347 371 346Q368 344 363 345L346 349L352 324L376 322Q390 321 400 324Q410 327 416 337Q421 347 421 367Q421 370 417 376Q413 382 407 389Q401 396 394 404L394 405Q412 408 421 418Q430 428 430 445Q430 453 429 460Q427 468 424 474Q423 477 418 481Q412 485 406 490Q399 495 391 499Q384 503 379 506Q373 509 371 509Q361 510 351 511Q341 511 332 512Q323 512 315 512Q306 512 298 512Q295 512 292 509Q289 507 287 504Q285 501 284 500L284 360ZM347 325L357 324L357 472Q357 473 355 478Q353 483 350 489L341 490L341 345Q341 342 343 337Q345 331 347 325ZM488 437Q488 449 491 458Q494 466 499 470Q504 474 509 474Q509 474 515 473Q520 473 527 473Q534 473 541 473Q548 473 553 472L553 490Q549 491 541 493Q534 496 525 498Q517 500 510 502Q504 503 501 503Q484 503 472 496Q459 489 452 475Q445 461 445 441Q445 427 447 414Q449 401 452 395Q455 391 463 386Q470 380 478 375Q487 369 494 366Q502 362 505 362Q522 362 534 368Q546 375 552 390Q558 406 557 435L472 444L472 426L517 418Q517 403 514 393Q511 384 505 383Q503 383 500 382Q497 382 496 383Q493 385 490 399Q488 413 488 437ZM617 508Q616 508 613 505Q609 502 607 499Q604 496 604 495L604 337L592 332L592 315Q592 315 596 315Q599 314 605 314Q611 314 618 313Q624 313 628 312Q633 312 635 312Q636 313 638 315Q641 318 643 321Q646 324 646 325L646 483L657 488L657 505Q657 505 652 505Q646 506 639 506Q631 507 625 507Q618 508 617 508ZM691 515Q690 515 686 512Q683 509 680 506Q678 503 678 502L678 344L665 338L665 321Q665 321 669 321Q673 321 679 321Q685 321 691 320Q697 320 702 320Q707 320 708 321Q710 321 712 323Q715 326 717 329Q720 332 720 334L720 491L731 497L731 514Q731 514 726 514Q720 515 713 515Q705 515 699 515Q692 515 691 515Z"/></g>
+      <g id="bellface">
+        <use href="#outline" fill="url(#bronze)"/>
+        <g clip-path="url(#body)">
+          <rect x="60" y="-80" width="880" height="780" filter="url(#patina)" opacity=".34"/>
+          <g fill="none">
+            <g stroke="#0B302C" stroke-width="7">
+              <path d="M240 72Q500 44 760 72"/><path d="M240 94Q500 66 760 94"/>
+              <path d="M150 566Q500 500 850 566"/><path d="M130 590Q500 522 870 590"/>
+            </g>
+            <g stroke="#62AE9E" stroke-width="3" opacity=".75">
+              <path d="M240 66Q500 38 760 66"/><path d="M240 88Q500 60 760 88"/>
+              <path d="M150 560Q500 494 850 560"/><path d="M130 584Q500 516 870 584"/>
+            </g>
+            <g stroke="#F0B65C" stroke-width="9" stroke-linejoin="bevel"><polyline points="476,-200 476,-90 502,-12 488,52 527,104 521,176 528,246 548,282 578,320 571,392 581,468 572,524 616,584 594,636 612,800"/><polyline points="-200,250 250,264 318,254 384,288 462,268 548,282 622,264 676,296 742,272 1200,284"/></g>
+          </g>
+        </g>
+        <path d="M71 690C190 628 810 628 929 690" fill="none" stroke="#5CA897" stroke-width="5"/>
+        <use href="#name" fill="#0A2E2A" transform="translate(0 7)"/>
+        <use href="#name" fill="#F8D27A"/>
+      </g>
+  </defs>
+</svg>
+
+<main>
+  <section class="hero">
+    <h1 class="sr">Last Bell</h1>
+
+    <div class="rig" id="rig">
+      <i class="ring"></i><i class="ring"></i><i class="ring"></i><i class="ring"></i>
+
+      <div class="mouth" aria-hidden="true">
+        <svg viewBox="0 0 1000 740"><ellipse cx="500" cy="690" rx="429" ry="48" fill="#061a19"/></svg>
+      </div>
+
+      <div class="clapper">
+        <div class="rod"></div>
+        <span class="strike" id="strike">Download coming soon</span>
+      </div>
+
+      <button class="shell" id="bell" type="button" aria-label="Ring the bell">
+        <svg viewBox="0 0 1000 740" aria-hidden="true"><use href="#outline" fill="#061a19"/></svg>
+        <svg class="echo" viewBox="0 0 1000 740" aria-hidden="true"><use href="#outline" fill="#FFC23D"/></svg>
+        <svg class="p p-tl" viewBox="0 0 1000 740" aria-hidden="true"><g clip-path="url(#cut-tl)"><use href="#bellface"/></g></svg>
+        <svg class="p p-tr" viewBox="0 0 1000 740" aria-hidden="true"><g clip-path="url(#cut-tr)"><use href="#bellface"/></g></svg>
+        <svg class="p p-bl" viewBox="0 0 1000 740" aria-hidden="true"><g clip-path="url(#cut-bl)"><use href="#bellface"/></g></svg>
+        <svg class="p p-br" viewBox="0 0 1000 740" aria-hidden="true"><g clip-path="url(#cut-br)"><use href="#bellface"/></g></svg>
+      </button>
+    </div>
+
+    <p class="about" id="about"></p>
+    <p class="size" id="size" hidden></p>
+    <div class="tide" aria-hidden="true"><i class="far"></i><i class="near"></i></div>
+  </section>
+
+  <div class="deep">
+    <div class="wrap stack">
+      <section class="trailer" id="trailer" aria-label="Trailer" hidden></section>
+
+      <section class="split">
+        <h2>Two hundred and twelve years ago, someone rang a bell and the sea vanished overnight.</h2>
+        <div class="prose">
+          <p>Four peoples now live on the dry seabed, and this year the water has started to come back.</p>
+          <p>The bell broke into four great pieces, one per faction, and thousands of splinters. Anyone who survives carrying a splinter gains powers and becomes a <strong>Ringer</strong>. Those are the characters you play.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="split">
+          <h2>Each high tide, ten Ringers are called to Stillwater.</h2>
+          <div class="prose">
+            <p>Stillwater is the crater where the bell first rang. The factions settle its fate there to avoid open war.</p>
+            <p>The bell’s echo calls two teams of five and rings back anyone who falls. It ignores faction, so sworn enemies can land on the same side.</p>
+          </div>
+        </div>
+        <dl class="field">
+          <div><dt>The Keeper</dt><dd>A giant guarding its team’s piece of the bell. Destroy the enemy Keeper to win.</dd></div>
+          <div><dt>The Returned</dt><dd>Your minions: drowned sailors drawn to the enemy’s piece.</dd></div>
+          <div><dt>The Wrecks</dt><dd>The jungle: a maze of stranded ships full of hungry beasts.</dd></div>
+          <div><dt>The Landlord</dt><dd>A hermit crab that wears a battleship. Beat it for team gold.</dd></div>
+          <div><dt>The Undertow</dt><dd>A late-game whirlpool that fights for whoever beats it.</dd></div>
+          <div><dt>The tide</dt><dd>It floods some paths and opens sunken ones.</dd></div>
+        </dl>
+      </section>
+
+      <section class="shots" id="shots" aria-label="Screenshots" hidden></section>
+
+      <section class="split">
+        <h2>Four factions, twenty Ringers</h2>
+        <div class="prose"><p>Each faction holds one piece of the bell, and each wants something different done with it.</p></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Kelder Compact -->
+  <section class="band kelder">
+    <div class="wrap">
+      <button class="shard tl" type="button" data-tone="246" aria-label="Ring the Kelder Compact’s piece of the bell">
+        <svg viewBox="232 -92 330 402" aria-hidden="true">
+          <g transform="translate(9 8)"><g clip-path="url(#cut-tl)"><use href="#outline" fill="#061a19"/></g></g>
+          <g clip-path="url(#cut-tl)"><use href="#bellface"/></g>
+        </svg>
+      </button>
+      <div class="lore">
+        <h3>Kelder Compact</h3>
+        <p class="who">The Brinn grow coral skeletons outside their skin, and elders who stand still too long become city walls. They want the bell destroyed.</p>
+        <p class="trait"><strong>Taking Root</strong> Standing still builds armor, but they’re slow to get moving again.</p>
+        <ul class="ringers">
+          <li>
+            <h4>Oda Kell</h4><p class="role">Support</p>
+            <p>The Warden, who tore her city’s gate off its hinges and now carries it as a shield. <i>Close the Gate</i> traps everyone nearby in a ring of coral.</p>
+          </li>
+          <li>
+            <h4>Tam Brack</h4><p class="role">Solo</p>
+            <p>A mason afraid to stand still. <i>Keep Moving</i> is an unstoppable charge.</p>
+          </li>
+          <li>
+            <h4>Granny Sill</h4><p class="role">Mid</p>
+            <p>Was a wall for 90 years and misses it. <i>House Call</i> drops one on you.</p>
+          </li>
+          <li>
+            <h4>Bran Spur</h4><p class="role">Carry</p>
+            <p>Shoots spikes from his own arm. <i>Dig In</i> trades movement for range.</p>
+          </li>
+          <li>
+            <h4>Nib</h4><p class="role">Jungle</p>
+            <p>Born without armor. <i>Through the Wall</i> lets her burst out of terrain.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lantern Court -->
+  <section class="band court">
+    <div class="wrap">
+      <button class="shard tr" type="button" data-tone="328" aria-label="Ring the Lantern Court’s piece of the bell">
+        <svg viewBox="466 -92 322 410" aria-hidden="true">
+          <g transform="translate(9 8)"><g clip-path="url(#cut-tr)"><use href="#outline" fill="#061a19"/></g></g>
+          <g clip-path="url(#cut-tr)"><use href="#bellface"/></g>
+        </svg>
+      </button>
+      <div class="lore">
+        <h3>Lantern Court</h3>
+        <p class="who">The Veyl are translucent trench-dwellers who speak in light and wear veils, because their feelings show as color. They own the last clean springs and want to control the tide.</p>
+        <p class="trait"><strong>Glow</strong> They hit harder when unseen, but brighten when an ultimate is ready.</p>
+        <ul class="ringers">
+          <li>
+            <h4>Pell</h4><p class="role">Support</p>
+            <p>Softens every insult he translates. <i>Lights Out</i> hides allies in darkness.</p>
+          </li>
+          <li>
+            <h4>Dorrin</h4><p class="role">Solo</p>
+            <p>Guards a face he has never seen. <i>Take My Place</i> swaps him with an ally.</p>
+          </li>
+          <li>
+            <h4>Regent Sioul</h4><p class="role">Mid</p>
+            <p>Has shown nothing but calm white light for eleven years. <i>Eleven Years</i> releases all the anger behind it in one beam.</p>
+          </li>
+          <li>
+            <h4>Maravel</h4><p class="role">Carry</p>
+            <p>A portrait artist who paints with light. <i>Final Sitting</i> captures an enemy’s likeness, and every hit on the portrait hurts the sitter.</p>
+          </li>
+          <li>
+            <h4>Ninefold</h4><p class="role">Jungle</p>
+            <p>A spy who cannot lie. <i>Nine Truths</i> splits her into nine, and all are real.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rustwake Fleet -->
+  <section class="band fleet">
+    <div class="wrap">
+      <button class="shard bl" type="button" data-tone="196" aria-label="Ring the Rustwake Fleet’s piece of the bell">
+        <svg viewBox="44 238 590 480" aria-hidden="true">
+          <g transform="translate(9 8)"><g clip-path="url(#cut-bl)"><use href="#outline" fill="#061a19"/></g></g>
+          <g clip-path="url(#cut-bl)"><use href="#bellface"/></g>
+        </svg>
+      </button>
+      <div class="lore">
+        <h3>Rustwake Fleet</h3>
+        <p class="who">The Tarrak are four-armed scavengers in walking shipwrecks. Molting erases their memories, so they carve their lives into each old shell. They want the bell melted down.</p>
+        <p class="trait"><strong>Molt</strong> Near death they shed their shell and escape, but stay fragile until it regrows.</p>
+        <ul class="ringers">
+          <li>
+            <h4>Pim</h4><p class="role">Support</p>
+            <p>Days from forgetting his friends. <i>As I Remember It</i> rewinds their wounds.</p>
+          </li>
+          <li>
+            <h4>Captain Dross</h4><p class="role">Solo</p>
+            <p>Discovered that one of her old shells, and the life carved on it, is a forgery. <i>Broadside</i> calls in the flagship’s guns.</p>
+          </li>
+          <li>
+            <h4>Tinder</h4><p class="role">Mid</p>
+            <p>Blew up four ships, three on purpose. <i>Number Five</i> drops a live boiler.</p>
+          </li>
+          <li>
+            <h4>Ketch</h4><p class="role">Carry</p>
+            <p>Four pistols, and no two hands agree. <i>All Hands</i> fires them all at once.</p>
+          </li>
+          <li>
+            <h4>Hask</h4><p class="role">Jungle</p>
+            <p>A debt collector with a harpoon winch. <i>Collections</i> reels in runaways.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gale Choir -->
+  <section class="band choir">
+    <div class="wrap">
+      <button class="shard br" type="button" data-tone="492" aria-label="Ring the Gale Choir’s piece of the bell">
+        <svg viewBox="528 252 428 470" aria-hidden="true">
+          <g transform="translate(9 8)"><g clip-path="url(#cut-br)"><use href="#outline" fill="#061a19"/></g></g>
+          <g clip-path="url(#cut-br)"><use href="#bellface"/></g>
+        </svg>
+      </button>
+      <div class="lore">
+        <h3>Gale Choir</h3>
+        <p class="who">The Sorrel are hollow-boned gliders who live about thirty years and sing up storms. They want the bell rung, hoping for longer lives.</p>
+        <p class="trait"><strong>Glide</strong> Every jump becomes a glide, but their health is the lowest.</p>
+        <ul class="ringers">
+          <li>
+            <h4>Fenn</h4><p class="role">Support</p>
+            <p>The Choirmaster, 29 and out of time. <i>Last Breath</i> keeps allies from dying.</p>
+          </li>
+          <li>
+            <h4>Etta Thrum</h4><p class="role">Solo</p>
+            <p>The oldest Sorrel at 34, and she won’t say how. <i>Encore</i> brings her back from death in a thunderclap.</p>
+          </li>
+          <li>
+            <h4>Wick</h4><p class="role">Mid</p>
+            <p>Sick of being called promising. <i>High Note</i> is lightning that keeps building.</p>
+          </li>
+          <li>
+            <h4>Linnet</h4><p class="role">Carry</p>
+            <p>Has a list to finish before 30. <i>Crosswind</i> bends arrows around cover.</p>
+          </li>
+          <li>
+            <h4>Corrow</h4><p class="role">Jungle</p>
+            <p>A courier who lands on people. <i>Special Delivery</i> dives from the clouds.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="deep">
+    <div class="wrap">
+      <section class="split install">
+        <div id="installHead"><h2 id="installTitle">How to install, once it’s out</h2></div>
+        <div>
+          <ol class="steps">
+            <li><span><strong>Download the zip</strong>Press the download button and save the file.</span></li>
+            <li><span><strong>Unzip it</strong>Right-click the file, choose Extract All, and pick a folder.</span></li>
+            <li><span><strong>Play</strong>Open that folder and double-click LastBell. The first time, it may ask to install a Microsoft component it needs. Say yes.</span></li>
+          </ol>
+          <p class="warn"><strong>If Windows shows a warning</strong>Windows may say it protected your PC, because the game is new and few people have downloaded it yet. If you got the file from this page, choose More info, then Run anyway.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  /* Fill the page from the settings at the top of this file */
+  $("about").textContent = GAME.description || "";
+
+  function showDownload(link, bytes) {
+    const a = document.createElement("a");
+    a.className = "strike";
+    a.textContent = GAME.downloadButton || "Download";
+    if (link) a.href = link; else { a.href = "#"; }
+    const again = a.cloneNode(true);
+    a.id = "strike";
+    a.addEventListener("click", ring);
+    $("strike").replaceWith(a);
+    $("installHead").append(again);
+    $("installTitle").textContent = "How to install";
+    if (!link) [a, again].forEach(x => x.addEventListener("click", e => {
+      e.preventDefault();
+      note("This is a preview. The download works once the page and the game are on GitHub.");
+    }));
+    if (bytes) note(Math.round(bytes / 1e6) + " MB zip file");
+  }
+  function note(text) { $("size").textContent = text; $("size").hidden = false; }
+
+  const pages = location.hostname.match(/^([\w-]+)\.github\.io$/i);
+  const repo = GAME.github ||
+    (pages && pages[1] + "/" + (location.pathname.split("/")[1].replace(/index\.html$/, "") || location.hostname));
+
+  if (GAME.downloadLink) {
+    showDownload(GAME.downloadLink);
+  } else if (repo) {
+    fetch("https://api.github.com/repos/" + repo + "/releases/latest")
+      .then(answer => {
+        if (answer.status === 404) return;            // no Release yet
+        if (!answer.ok) throw new Error(answer.status);
+        return answer.json().then(release => {
+          const zip = release.assets.find(f => /\.zip$/i.test(f.name));
+          if (zip) showDownload(zip.browser_download_url, zip.size);
+        });
+      })
+      // GitHub is busy or unreachable: send people to the Release page instead
+      .catch(() => showDownload("https://github.com/" + repo + "/releases/latest"));
+  } else if (!/^https?:$/.test(location.protocol) || /claude/.test(location.hostname)) {
+    showDownload("");                                 // looking at the page before it is online
+  }
+
+  const video = (GAME.trailer || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
+  if (video) {
+    const f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + video[1];
+    f.title = "Last Bell trailer";
+    f.allow = "fullscreen; encrypted-media; picture-in-picture";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    $("trailer").append(f);
+    $("trailer").hidden = false;
+  }
+
+  (GAME.screenshots || []).filter(Boolean).forEach((file, i) => {
+    const a = document.createElement("a"), img = document.createElement("img");
+    a.href = img.src = file;
+    img.alt = "Last Bell screenshot " + (i + 1);
+    img.loading = "lazy";
+    a.append(img);
+    $("shots").append(a);
+    $("shots").hidden = false;
+  });
+
+  /* Ringing the bell */
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const shell = $("bell"), mouth = document.querySelector(".mouth"),
+        clapper = document.querySelector(".clapper"), rings = document.querySelectorAll(".ring");
+
+  function swing(el, degrees, lag) {
+    const frames = [];
+    for (let i = 0; i <= 90; i++) {
+      const t = i / 90 * 6;
+      const a = degrees * Math.exp(-t / 1.6) * Math.sin(Math.max(0, t - lag) * 3.5) * (1 - i / 90);
+      frames.push({ transform: `rotate(${a.toFixed(3)}deg)` });
+    }
+    el.getAnimations().forEach(x => x.cancel());
+    el.animate(frames, { duration: 6000, easing: "linear" });
+  }
+  function move(strength) {
+    if (calm.matches) return;
+    swing(shell, 3.4 * strength, 0);
+    swing(mouth, 3.4 * strength, 0);
+    swing(clapper, 2.2 * strength, 0.22);
+  }
+
+  // The pieces jolt apart, light shows through the cracks, and the tide draws back
+  const rest = [["tl", -.75, -.7, -.7], ["tr", .75, -1, .8], ["bl", -.7, .7, .5], ["br", .9, .9, -.9]];
+  function shatter() {
+    rest.forEach(([name, x, y, turn]) => {
+      const frames = [];
+      for (let i = 0; i <= 60; i++) {
+        const t = i / 60 * 3, k = 1 + 2.6 * Math.exp(-t * 1.5) * Math.abs(Math.cos(t * 5)) * Math.min(1, t * 12);
+        frames.push({ transform: `translate(${(x * k).toFixed(3)}%, ${(y * k).toFixed(3)}%) rotate(${(turn * k).toFixed(3)}deg)` });
+      }
+      frames[60] = { transform: `translate(${x}%, ${y}%) rotate(${turn}deg)` };
+      const el = document.querySelector(".p-" + name);
+      el.getAnimations().forEach(a => a.cancel());
+      el.animate(frames, { duration: 3000 });
+    });
+    document.querySelectorAll(".tide i").forEach((el, i) => el.animate(
+      [{ transform: "none" }, { transform: "translateY(62%)", offset: .3, easing: "cubic-bezier(.4,0,.3,1)" }, { transform: "none" }],
+      { duration: 5200 + i * 500, easing: "cubic-bezier(.2,.7,.3,1)" }));
+  }
+
+  let audio;
+  function toll(pitch) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio = audio || new AC();
+    audio.resume();
+    const now = audio.currentTime + 0.02, out = audio.createGain();
+    out.gain.value = 0.16;
+    out.connect(audio.destination);
+    // How a real bell sounds: hum, prime, minor third, fifth, octave, and higher tones
+    [[.5, .8, 7], [1, .9, 5], [1.19, .7, 4], [1.5, .35, 3], [2, .9, 2.6],
+     [2.51, .3, 1.5], [2.66, .3, 1.3], [3.01, .35, 1.1], [4.17, .22, .7], [5.43, .14, .4]]
+      .forEach(([ratio, level, seconds]) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = pitch * ratio;
+        g.gain.setValueAtTime(0, now);
+        g.gain.linearRampToValueAtTime(level, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+        o.connect(g).connect(out);
+        o.start(now);
+        o.stop(now + seconds + 0.05);
+      });
+  }
+  function ring() {
+    toll(164);
+    move(1);
+    if (!calm.matches) shatter();
+    document.querySelector(".echo").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2600, easing: "ease-out" });
+    rings.forEach((r, i) => r.animate(
+      calm.matches
+        ? [{ opacity: 0.8 }, { opacity: 0 }]
+        : [{ transform: "scale(.7)", opacity: 0.95 }, { transform: "scale(2.9)", opacity: 0 }],
+      { duration: 2600, delay: calm.matches ? 0 : i * 420, easing: "cubic-bezier(.15,.6,.4,1)" }
+    ));
+  }
+  shell.addEventListener("click", ring);
+
+  // Each faction's piece has its own note
+  document.querySelectorAll(".shard").forEach(el => el.addEventListener("click", () => {
+    toll(+el.dataset.tone);
+    if (!calm.matches) swing(el.firstElementChild, 2.5, 0);
+  }));
+
+  // One small, silent swing when the page opens, to show the bell can be rung
+  addEventListener("load", () => setTimeout(() => move(0.45), 400));
+})();
+</script>
+</body>
+</html>
