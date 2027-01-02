@@ -15,16 +15,19 @@ const GAME = {
   // One or two sentences about your game.
   description: "A third-person MOBA about mortals, in a world with no gods. Play five-on-five, or three-on-three.",
 
-  // THE DOWNLOAD. You don't need to change this on GitHub. The page finds the
-  // zip file in your repository's newest Release, and shows its size.
-  // Until there is a Release, the page says "Download coming soon".
+  // THE DOWNLOAD. You don't need to change this on GitHub. The button gives out
+  // your launcher: the page finds the newest installer in this repository. The
+  // launcher then installs the game and keeps it up to date.
+  // If there is no launcher there, the button offers the zip file in your game's
+  // newest Release. Without either, the page says "Download coming soon".
+  launcher: "Gamble95/gamble-gaming",
   downloadButton: "Download for Windows",
 
   // Only if you use your own web address (not github.io), put your GitHub name
   // and repository here. Example: "yourname/lastbell"
   github: "",
 
-  // Only if the game is stored somewhere else, put the full link to the zip here.
+  // Only if the download is stored somewhere else, put the full link to it here.
   downloadLink: "",
 
   // A YouTube link to your trailer.
@@ -538,12 +541,18 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
       <section class="split install">
         <div id="installHead"><h2 id="installTitle">How to install, once it’s out</h2></div>
         <div>
-          <ol class="steps">
+          <ol class="steps" id="withLauncher" hidden>
+            <li><span><strong>Get the launcher</strong>Press the download button and open the file. It installs Gamble Gaming, the launcher for The Last Bell.</span></li>
+            <li><span><strong>Install The Last Bell</strong>Open Gamble Gaming, pick The Last Bell and press Install.<span id="gameSize"></span></span></li>
+            <li><span><strong>Play</strong>Press Play. The first time, it may ask to install a Microsoft component it needs. Say yes. New versions show up in the launcher, and it downloads only what changed.</span></li>
+          </ol>
+          <ol class="steps" id="withZip">
             <li><span><strong>Download the zip</strong>Press the download button and save the file.</span></li>
             <li><span><strong>Unzip it</strong>Right-click the file, choose Extract All, and pick a folder.</span></li>
             <li><span><strong>Play</strong>Open that folder and double-click LastBell. The first time, it may ask to install a Microsoft component it needs. Say yes.</span></li>
           </ol>
-          <p class="warn"><strong>If Windows shows a warning</strong>Windows may say it protected your PC, because the game is new and few people have downloaded it yet. If you got the file from this page, choose More info, then Run anyway.</p>
+          <p class="warn"><strong>If Windows shows a warning</strong>Windows may say it protected your PC, because the file is new and few people have downloaded it yet. If you got the file from this page, choose More info, then Run anyway.</p>
+          <p class="warn" id="scanner" hidden><strong>If your virus scanner removes the file</strong>That can happen to a new file, even when nothing is wrong with it. Please leave the scanner as it is and <a href="https://github.com/Gamble95/gamble-gaming/issues">tell me about it</a>.</p>
         </div>
       </section>
     </div>
@@ -557,7 +566,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
   /* Fill the page from the settings at the top of this file */
   $("about").textContent = GAME.description || "";
 
-  function showDownload(link, bytes) {
+  function showDownload(link, bytes, kind) {
     const a = document.createElement("a");
     a.className = "strike";
     a.textContent = GAME.downloadButton || "Download";
@@ -572,7 +581,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
       e.preventDefault();
       note("This is a preview. The download works once the page and the game are on GitHub.");
     }));
-    if (bytes) note(Math.round(bytes / 1e6) + " MB zip file");
+    if (bytes) note(Math.round(bytes / 1e6) + " MB " + (kind || "zip file"));
   }
   function note(text) { $("size").textContent = text; $("size").hidden = false; }
 
@@ -580,20 +589,47 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
   const repo = GAME.github ||
     (pages && pages[1] + "/" + (location.pathname.split("/")[1].replace(/index\.html$/, "") || location.hostname));
 
+  // The newest Release of a repository, or nothing if it has none
+  function newest(name) {
+    return fetch("https://api.github.com/repos/" + name + "/releases/latest").then(answer => {
+      if (answer.status === 404) return null;
+      if (!answer.ok) throw new Error(answer.status);
+      return answer.json();
+    });
+  }
+  function offerLauncher() {
+    return newest(GAME.launcher).then(release => {
+      const setup = release && release.assets.find(f => /setup\.exe$/i.test(f.name));
+      if (setup) showLauncher(setup.browser_download_url, setup.size);
+      return !!setup;
+    });
+  }
+  function showLauncher(link, bytes) {
+    showDownload(link, bytes, "launcher, which then installs the game");
+    $("withLauncher").hidden = $("scanner").hidden = false;
+    $("withZip").hidden = true;
+    newest(repo).then(release => {                     // how large the game itself is
+      const parts = release ? release.assets.filter(f => /\.b\d+\.ggb$/i.test(f.name)) : [];
+      const sum = parts.reduce((n, f) => n + f.size, 0);
+      if (sum) $("gameSize").textContent = " That downloads about " + Math.round(sum / 1e6) + " MB.";
+    }).catch(() => {});
+  }
+  function offerZip() {
+    return newest(repo).then(release => {
+      const zip = release && release.assets.find(f => /\.zip$/i.test(f.name));
+      if (zip) showDownload(zip.browser_download_url, zip.size);
+    });
+  }
+
   if (GAME.downloadLink) {
     showDownload(GAME.downloadLink);
   } else if (repo) {
-    fetch("https://api.github.com/repos/" + repo + "/releases/latest")
-      .then(answer => {
-        if (answer.status === 404) return;            // no Release yet
-        if (!answer.ok) throw new Error(answer.status);
-        return answer.json().then(release => {
-          const zip = release.assets.find(f => /\.zip$/i.test(f.name));
-          if (zip) showDownload(zip.browser_download_url, zip.size);
-        });
-      })
+    (GAME.launcher ? offerLauncher() : Promise.resolve(false))
+      .then(found => found || offerZip())
       // GitHub is busy or unreachable: send people to the Release page instead
-      .catch(() => showDownload("https://github.com/" + repo + "/releases/latest"));
+      .catch(() => GAME.launcher
+        ? showLauncher("https://github.com/" + GAME.launcher + "/releases/latest")
+        : showDownload("https://github.com/" + repo + "/releases/latest"));
   } else if (!/^https?:$/.test(location.protocol) || /claude/.test(location.hostname)) {
     showDownload("");                                 // looking at the page before it is online
   }
