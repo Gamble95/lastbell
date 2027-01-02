@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Last Bell</title>
+<title>The Last Bell</title>
 
 <script>
 /* =====================================================================
@@ -36,8 +36,8 @@ const GAME = {
 /* ===================== END OF YOUR SETTINGS ========================== */
 </script>
 
-<meta name="description" content="Last Bell is a third-person MOBA about mortals, in a world with no gods. Play five-on-five, or three-on-three.">
-<meta property="og:title" content="Last Bell">
+<meta name="description" content="The Last Bell is a third-person MOBA about mortals, in a world with no gods. Play five-on-five, or three-on-three.">
+<meta property="og:title" content="The Last Bell">
 <meta property="og:description" content="A third-person MOBA about mortals, in a world with no gods. Play five-on-five, or three-on-three.">
 <meta name="theme-color" content="#E9B23C">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23E9B23C'/%3E%3Cpath d='M16 4c-5 0-6 4-6 9 0 5-2 7-4 9v2h20v-2c-2-2-4-4-4-9 0-5-1-9-6-9z' fill='%23174F48'/%3E%3Ccircle cx='16' cy='26' r='2.6' fill='%230C2B29'/%3E%3C/svg%3E">
@@ -308,7 +308,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
 
 <main>
   <section class="hero">
-    <h1 class="sr">Last Bell</h1>
+    <h1 class="sr">The Last Bell</h1>
 
     <div class="rig" id="rig">
       <i class="ring"></i><i class="ring"></i><i class="ring"></i><i class="ring"></i>
@@ -602,7 +602,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
   if (video) {
     const f = document.createElement("iframe");
     f.src = "https://www.youtube-nocookie.com/embed/" + video[1];
-    f.title = "Last Bell trailer";
+    f.title = "The Last Bell trailer";
     f.allow = "fullscreen; encrypted-media; picture-in-picture";
     f.allowFullscreen = true;
     f.referrerPolicy = "strict-origin-when-cross-origin";
@@ -613,7 +613,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
   (GAME.screenshots || []).filter(Boolean).forEach((file, i) => {
     const a = document.createElement("a"), img = document.createElement("img");
     a.href = img.src = file;
-    img.alt = "Last Bell screenshot " + (i + 1);
+    img.alt = "The Last Bell screenshot " + (i + 1);
     img.loading = "lazy";
     a.append(img);
     $("shots").append(a);
