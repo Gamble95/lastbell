@@ -581,7 +581,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
       e.preventDefault();
       note("This is a preview. The download works once the page and the game are on GitHub.");
     }));
-    if (bytes) note(Math.round(bytes / 1e6) + " MB " + (kind || "zip file"));
+    if (bytes) note(Math.round(bytes / 1048576) + " MB " + (kind || "zip file"));
   }
   function note(text) { $("size").textContent = text; $("size").hidden = false; }
 
@@ -611,7 +611,7 @@ h3 { font-size: clamp(3rem, 2.1rem + 3.6vw, 5.4rem); line-height: 0.9; }
     newest(repo).then(release => {                     // how large the game itself is
       const parts = release ? release.assets.filter(f => /\.b\d+\.ggb$/i.test(f.name)) : [];
       const sum = parts.reduce((n, f) => n + f.size, 0);
-      if (sum) $("gameSize").textContent = " That downloads about " + Math.round(sum / 1e6) + " MB.";
+      if (sum) $("gameSize").textContent = " That downloads about " + Math.round(sum / 1048576) + " MB.";
     }).catch(() => {});
   }
   function offerZip() {
